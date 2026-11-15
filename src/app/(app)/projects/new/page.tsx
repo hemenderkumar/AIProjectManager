@@ -3,6 +3,7 @@ import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Topbar from "@/components/Topbar";
 import CountryStateFields from "@/components/CountryStateFields";
+import IdeaIntakeChat from "@/components/IdeaIntakeChat";
 import AiWaitIndicator from "@/components/AiWaitIndicator";
 import ProjectTemplatePicker from "@/components/ProjectTemplatePicker";
 import { LayoutTemplate, FilePlus2 } from "lucide-react";
@@ -49,6 +50,7 @@ function NewProjectForm() {
     proposedSolution: "",
     expectedBenefits: "",
     ideationNotes: "",
+    ideaCategory: "",
     executionMethodology: "WATERFALL",
     terminologyMode: "STANDARD",
   });
@@ -190,6 +192,23 @@ function NewProjectForm() {
         }
       />
       <div className="p-8 max-w-3xl">
+        {isIdeaIntent ? (
+          <IdeaIntakeChat
+            onApply={(f) => {
+              setForm((prev) => ({
+                ...prev,
+                name: f.name || prev.name,
+                description: f.description || prev.description,
+                problemStatement: f.problemStatement || prev.problemStatement,
+                proposedSolution: f.proposedSolution || prev.proposedSolution,
+                expectedBenefits: f.expectedBenefits || prev.expectedBenefits,
+                ideationNotes: f.ideationNotes || prev.ideationNotes,
+                ideaCategory: f.ideaCategory || prev.ideaCategory,
+                priority: f.priority || prev.priority,
+              }));
+            }}
+          />
+        ) : (
         <div className="bg-accent-50 border border-accent-200 rounded-xl p-5 mb-6 space-y-3">
           <p className="text-sm font-semibold text-accent-900">✨ Describe it, and AI fills the form</p>
           <p className="text-xs text-accent-700">
@@ -222,6 +241,7 @@ function NewProjectForm() {
             className="mt-3"
           />
         </div>
+        )}
       </div>
       <form onSubmit={submit} className="px-8 pb-8 max-w-3xl space-y-6">
         <div className="bg-white rounded-xl border border-slate-200/70 shadow-sm shadow-slate-200/60 p-5 space-y-4">
@@ -292,6 +312,17 @@ function NewProjectForm() {
 
         <div className="bg-white rounded-xl border border-slate-200/70 shadow-sm shadow-slate-200/60 p-5 space-y-4">
           <p className="text-sm font-semibold text-slate-900">Ideation</p>
+          {isIdeaIntent && (
+            <Field label="What kind of idea is this?">
+              <select value={form.ideaCategory} onChange={(e) => update("ideaCategory", e.target.value)} className={inputCls}>
+                <option value="">— Select —</option>
+                <option value="SOFTWARE">Software / digital product</option>
+                <option value="HARDWARE_PHYSICAL">Hardware / physical product</option>
+                <option value="SERVICE">Service</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </Field>
+          )}
           <Field label="Problem statement">
             <textarea value={form.problemStatement} onChange={(e) => update("problemStatement", e.target.value)} className={inputCls} rows={2} />
           </Field>

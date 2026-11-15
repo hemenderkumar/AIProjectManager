@@ -117,3 +117,10 @@ describe("plan + projection", () => {
     expect(pr.breakEvenYear).toBe(2);
   });
 });
+
+import { sanitizeIntakeFields } from "../ideaEvaluation";
+describe("sanitizeIntakeFields", () => {
+  it("keeps valid fields and drops invalid enums", () => {
+    expect(sanitizeIntakeFields({ name: " Cloud DAW ", ideaCategory: "software", priority: "urgent", evil: "x", problemStatement: 5 })).toEqual({ name: "Cloud DAW", ideaCategory: "SOFTWARE" });
+  });
+});

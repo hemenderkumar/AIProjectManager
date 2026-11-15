@@ -361,3 +361,26 @@ export function computeProjection(cost: IdeaCostSummary, p: ProjectionInput): { 
 export function totalSavings(plan: IdeaPlan | null): number {
   return plan ? plan.savings.reduce((s, x) => s + x.estimatedSaving, 0) : 0;
 }
+
+// ---- new-idea intake chat -----------------------------------------------------------------
+export const IDEA_CATEGORIES = ["SOFTWARE", "HARDWARE_PHYSICAL", "SERVICE", "OTHER"] as const;
+export type IntakeFields = {
+  name?: string; description?: string; problemStatement?: string; proposedSolution?: string;
+  expectedBenefits?: string; ideationNotes?: string; ideaCategory?: (typeof IDEA_CATEGORIES)[number]; priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+};
+
+// Keeps only the known intake fields with valid values from the model's draft.
+export function sanitizeIntakeFields(raw: unknown): IntakeFields {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const out: IntakeFields = {};
+  const text = (k: keyof IntakeFields, max: number) => {
+    const v = str(r[k], max);
+    if (v) (out as Record<string, string>)[k] = v;
+  };
+  text("name", 100); text("description", 400); text("problemStatement", 700); text("proposedSolution", 700); text("expectedBenefits", 700); text("ideationNotes", 700);
+  const cat = typeof r.ideaCategory === "string" ? r.ideaCategory.toUpperCase() : "";
+  if ((IDEA_CATEGORIES as readonly string[]).includes(cat)) out.ideaCategory = cat as IntakeFields["ideaCategory"];
+  const pr = typeof r.priority === "string" ? r.priority.toUpperCase() : "";
+  if (["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(pr)) out.priority = pr as IntakeFields["priority"];
+  return out;
+}
