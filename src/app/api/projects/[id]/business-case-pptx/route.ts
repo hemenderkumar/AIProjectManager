@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getProjectDetail } from "@/lib/portfolio";
 import { requireProjectAccess } from "@/lib/tenancy";
 import { isDownloadBlocked, getCurrentUser } from "@/lib/auth";
-import { generateBusinessCasePptx } from "@/lib/businessCaseExport";
+import { generateIdeaDeck } from "@/lib/ideaDeck";
+import { buildIdeaDeckInput } from "@/lib/ideaDeckInput";
 import { draftBusinessCase, type BusinessCaseFields } from "@/lib/businessCaseDraft";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { computeIdeaCost, type IdeaResearchData } from "@/lib/ideaEvaluation";
 
 // Same access-check shape as charter-pdf/charter-docx: distinguish "session expired" from
 // "wrong role" for the VIEWER tier specifically, since that's almost always what's actually
@@ -41,9 +41,6 @@ export async function GET(
   const detail = await getProjectDetail(id);
   if (!detail) return NextResponse.json({ error: "not found" }, { status: 404 });
   let p = detail.project;
-  const implementationItems = detail.costItems
-    .filter((c) => c.category === "IMPLEMENTATION")
-    .map((c) => ({ name: c.name, amount: c.amount }));
 
   // Self-heal before export: a deck downloaded straight off a project whose Business Case
   // narrative fields were never drafted (or were drafted before a field like
@@ -76,49 +73,8 @@ export async function GET(
     }
   }
 
-  const buffer = await generateBusinessCasePptx({
-    projectName: p.name,
-    businessCaseExecutiveSummary: p.businessCaseExecutiveSummary,
-    problemStatement: p.problemStatement,
-    proposedSolution: p.proposedSolution,
-    expectedBenefits: p.expectedBenefits,
-    businessCase: p.businessCase,
-    swotStrengths: p.swotStrengths,
-    swotWeaknesses: p.swotWeaknesses,
-    swotOpportunities: p.swotOpportunities,
-    swotThreats: p.swotThreats,
-    marketAnalysis: p.marketAnalysis,
-    marketPrediction: p.marketPrediction,
-    marketSizeTam: p.marketSizeTam,
-    marketSizeSam: p.marketSizeSam,
-    marketSizeSom: p.marketSizeSom,
-    marketSizeByRegion: p.marketSizeByRegion,
-    competitiveDifferentiation: p.competitiveDifferentiation,
-    revenueProjections: p.revenueProjections,
-    businessRoadmap: p.businessRoadmap,
-    feasibilityScore: p.feasibilityScore,
-    recommendedTechnology: p.recommendedTechnology,
-    technicalRecommendationRationale: p.technicalRecommendationRationale,
-    buildInfrastructureNeeds: p.buildInfrastructureNeeds,
-    buildMaterialsList: p.buildMaterialsList,
-    buildSourcingNotes: p.buildSourcingNotes,
-    sourcingRecommendation: p.sourcingRecommendation,
-    quotedUnitPrice: p.quotedUnitPrice,
-    materialCostEstimate: p.materialCostEstimate,
-    targetMarginPercent: p.targetMarginPercent,
-    targetMonthlyVolume: p.targetMonthlyVolume,
-    contingencyPercent: p.contingencyPercent,
-    totalFundingRequired: p.totalFundingRequired,
-    implementationItems,
-    askDecisionNeeded: p.askDecisionNeeded,
-    askTeam: p.askTeam,
-    askTimeline: p.askTimeline,
-    askIfApproved: p.askIfApproved,
-    askIfDeclined: p.askIfDeclined,
-    research: (p.ideaResearch ?? null) as IdeaResearchData | null,
-    costSummary: computeIdeaCost({ items: detail.costItems, ...p }),
-    generatedAt: new Date(),
-  });
+  // Same polished Executa template as the Idea Evaluation deck, so every deck looks the same.
+  const buffer = await generateIdeaDeck(buildIdeaDeckInput(detail, p));
 
   const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "project";
 

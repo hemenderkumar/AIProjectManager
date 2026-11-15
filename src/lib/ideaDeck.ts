@@ -35,13 +35,15 @@ export type IdeaDeckInput = {
   cost: IdeaCostSummary | null;
   ask: { decision: string | null; team: string | null; timeline: string | null; ifApproved: string | null; ifDeclined: string | null; funding: number | null };
   recommendation: IdeaRecommendation | null;
+  market?: { tam: number | null; sam: number | null; som: number | null; analysis: string | null; prediction: string | null } | null;
+  unit?: { price: number | null; materialCost: number | null; monthlyVolume: number | null; marginPercent: number | null } | null;
   plan: IdeaPlan | null;
   costLines: { category: string; name: string; amount: number; notes: string | null }[];
   generatedAt: Date;
 };
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const compact = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : money(n));
+const compact = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : money(n));
 const has = (s: string | null | undefined): s is string => !!s && s.trim().length > 0;
 const clean = (s: string) => stripCitations(s).replace(/\s+/g, " ").trim();
 
@@ -139,11 +141,11 @@ export async function generateIdeaDeck(i: IdeaDeckInput): Promise<Buffer> {
     const w = shown.length ? (12.1 - (shown.length - 1) * 0.25) / shown.length : 0;
     shown.forEach(([b, l], idx) => stat(s, 0.6 + idx * (w + 0.25), 1.75, w, b, l));
     const rows: [string, string, string | null][] = [
-      ["P", "Problem", has(i.problem) ? clip(i.problem, 230) : null],
-      ["S", "Solution", has(i.solution) ? clip(i.solution, 230) : null],
-      ["M", "Market", research ? clip(research.positioning || research.summary, 230) : null],
-      ["R", "Recommendation", i.recommendation ? clip(`${VERDICT_LABELS[i.recommendation.verdict]}. ${i.recommendation.headline}`, 230) : null],
-      ["A", "The ask", has(i.ask.decision) ? clip(i.ask.decision, 230) : null],
+      ["P", "Problem", has(i.problem) ? clip(i.problem, 170) : null],
+      ["S", "Solution", has(i.solution) ? clip(i.solution, 170) : null],
+      ["M", "Market", research ? clip(research.positioning || research.summary, 170) : null],
+      ["R", "Recommendation", i.recommendation ? clip(`${VERDICT_LABELS[i.recommendation.verdict]}. ${i.recommendation.headline}`, 170) : null],
+      ["A", "The ask", has(i.ask.decision) ? clip(i.ask.decision, 170) : null],
     ];
     const present = rows.filter((r) => r[2]);
     const top = shown.length ? 3.35 : 1.85;
@@ -239,9 +241,9 @@ export async function generateIdeaDeck(i: IdeaDeckInput): Promise<Buffer> {
     const cols: [string, string, string[]][] = [];
     const pos = clip(research?.positioning || "", 260);
     if (pos) cols.push(["Where we fit", C.navy, [pos]]);
-    const diff = bullets(i.competitiveDifferentiation, 4, 130);
+    const diff = bullets(i.competitiveDifferentiation, 3, 110);
     if (diff.length) cols.push(["Why we win", C.blue, diff]);
-    const risks = research?.risks.slice(0, 4).map((r) => clip(r, 130)) ?? [];
+    const risks = research?.risks.slice(0, 3).map((r) => clip(r, 110)) ?? [];
     if (risks.length) cols.push(["Market risks", C.amber, risks]);
     if (cols.length >= 2) {
       const s = shell("Positioning & risks", "How this idea stands against the market", "Positioning");
@@ -251,7 +253,7 @@ export async function generateIdeaDeck(i: IdeaDeckInput): Promise<Buffer> {
         s.addShape(pptx.ShapeType.roundRect, { x, y: 1.8, w, h: 4.9, fill: { color }, line: { color, width: 0 }, rectRadius: 0.08 });
         s.addText(title, { x: x + 0.3, y: 2.0, w: w - 0.6, h: 0.5, fontFace: HEAD, fontSize: 18, bold: true, color: color === C.amber ? C.navy : C.white, margin: 0 });
         s.addText(items.map((t, k) => ({ text: t, options: { bullet: items.length > 1, breakLine: k < items.length - 1, paraSpaceAfter: 8 } })), {
-          x: x + 0.3, y: 2.6, w: w - 0.6, h: 3.9, fontFace: BODY, fontSize: 15, color: color === C.amber ? C.navy : C.white, margin: 0, valign: "top",
+          x: x + 0.3, y: 2.6, w: w - 0.6, h: 3.9, fontFace: BODY, fontSize: 14, color: color === C.amber ? C.navy : C.white, margin: 0, valign: "top",
         });
       });
     }
@@ -368,6 +370,47 @@ export async function generateIdeaDeck(i: IdeaDeckInput): Promise<Buffer> {
     card(s, 7.3, 4.2, 5.4, 1.7, proj.breakEvenYear ? C.green : C.sand);
     s.addText(proj.breakEvenYear ? `Breaks even in year ${proj.breakEvenYear}` : "Does not break even within 3 years", { x: 7.5, y: 4.3, w: 5.0, h: 0.5, fontFace: HEAD, fontSize: 16, bold: true, color: proj.breakEvenYear ? C.greenInk : C.sandInk, margin: 0, valign: "middle" });
     s.addText(`Cumulative net after 3 years: ${proj.years[2].cumulative < 0 ? "-" : ""}${money(Math.abs(proj.years[2].cumulative))}. Year 1 cost includes the one-time investment.`, { x: 7.5, y: 4.85, w: 5.0, h: 0.95, fontFace: BODY, fontSize: 11, color: C.slate, margin: 0, valign: "top" });
+  }
+
+  // Market sizing (TAM / SAM / SOM) ------------------------------------------------------------
+  {
+    const m = i.market;
+    if (m && (m.tam || m.sam || m.som)) {
+      const s = shell("Market sizing", has(m.prediction) ? firstSentence(m.prediction, 170) : "How big the opportunity is, and how much we could capture", "Market sizing");
+      const rings: [string, number | null, string, number, string, string][] = [
+        ["TAM", m.tam, "Total addressable market", 4.6, C.blueTint, C.navy], ["SAM", m.sam, "Serviceable market we can reach", 3.2, C.ice, C.navy], ["SOM", m.som, "Share we can realistically win", 1.8, C.navy, C.white],
+      ];
+      const cx = 3.2, base = 6.55;
+      rings.forEach(([t, v, , d, fill, ink]) => {
+        s.addShape(pptx.ShapeType.ellipse, { x: cx - d / 2, y: base - d, w: d, h: d, fill: { color: fill }, line: { color: C.white, width: 1.5 } });
+        s.addText(`${t}${v ? `\n${compact(v)}` : ""}`, { x: cx - 1, y: base - d + 0.15, w: 2, h: 0.8, fontFace: HEAD, fontSize: 13, bold: true, color: ink, align: "center", valign: "top", margin: 0 });
+      });
+      rings.forEach(([t, v, label], idx) => {
+        const y = 1.9 + idx * 1.25;
+        card(s, 6.4, y, 6.3, 1.1, C.panel);
+        s.addText(v ? compact(v) : "—", { x: 6.6, y, w: 1.9, h: 1.1, fontFace: HEAD, fontSize: 24, bold: true, color: C.navy, margin: 0, valign: "middle" });
+        s.addText([{ text: t, options: { bold: true, color: C.blue, breakLine: true } }, { text: label, options: { color: C.slate } }], { x: 8.6, y, w: 3.9, h: 1.1, fontFace: BODY, fontSize: 12, margin: 0, valign: "middle" });
+      });
+      if (has(m.analysis)) s.addText(clip(m.analysis, 260), { x: 6.4, y: 5.7, w: 6.3, h: 1.0, fontFace: BODY, fontSize: 11.5, color: C.slate, margin: 0, valign: "top" });
+    }
+  }
+
+  // Unit economics --------------------------------------------------------------------------------
+  {
+    const u = i.unit;
+    if (u && u.price && u.price > 0 && u.materialCost != null && u.materialCost >= 0) {
+      const margin = u.price - u.materialCost;
+      const pct = Math.round((margin / u.price) * 100);
+      const s = shell("Unit economics", "What each unit earns before people and overhead", "Unit economics");
+      const st: [string, string][] = [[money(u.price), "Price per unit"], [money(u.materialCost), "Material cost per unit"], [money(margin), `Gross margin per unit (${pct}%)`]];
+      if (u.monthlyVolume) st.push([compact(u.price * u.monthlyVolume), `Monthly revenue at ${u.monthlyVolume.toLocaleString("en-US")} units`]);
+      const w = (7.4 - (st.length - 1) * 0.25) / st.length;
+      st.forEach(([b, l], idx) => stat(s, 0.6 + idx * (w + 0.25), 1.8, w, b, l, idx === 2));
+      s.addChart(pptx.ChartType.doughnut, [{ name: "Per unit", labels: ["Material cost", "Gross margin"], values: [Math.max(0, u.materialCost), Math.max(0, margin)] }], {
+        x: 8.4, y: 1.7, w: 4.3, h: 4.6, holeSize: 55, chartColors: [C.muted, C.navy], showLegend: true, legendPos: "b", legendFontSize: 10, legendColor: C.slate,
+        showPercent: true, showValue: false, dataLabelColor: C.white, dataLabelFontSize: 11,
+      });
+    }
   }
 
   // 9. SWOT -------------------------------------------------------------------------------
