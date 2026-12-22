@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { AI_MODEL, getAnthropic } from "@/lib/ai";
 import { requireProjectAccess } from "@/lib/tenancy";
 import { getProjectDetail } from "@/lib/portfolio";
@@ -17,6 +18,8 @@ type Msg = { role: "user" | "assistant"; content: string };
 // Multi-turn helper for the idea stage. It answers questions and, when useful, proposes field
 // changes -- which the client shows as a one-click "Apply" card. Nothing is saved here.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const body = await req.json().catch(() => ({}));
   const projectId = body?.projectId as string | undefined;
   if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });

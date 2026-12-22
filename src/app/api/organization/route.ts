@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getOrgAiMode } from "@/lib/aiGovernance";
+import { logAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { organizations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -64,6 +66,17 @@ export async function PATCH(req: NextRequest) {
     const sla = validateSlaTargetsInput(body.slaTargets);
     if (!sla.ok) return NextResponse.json({ error: sla.error }, { status: 400 });
     updates.slaTargets = sla.value;
+  }
+
+  if ("aiMode" in body) {
+    if (body.aiMode !== "ON" && body.aiMode !== "AUTO_PAUSED" && body.aiMode !== "ALL_PAUSED") {
+      return NextResponse.json({ error: "aiMode must be ON, AUTO_PAUSED or ALL_PAUSED" }, { status: 400 });
+    }
+    const before = await getOrgAiMode(user.organizationId);
+    updates.aiMode = body.aiMode;
+    if (before !== body.aiMode) {
+      await logAudit({ actor: user, action: "ai_governance.mode_changed", entityType: "organization", entityId: user.organizationId, organizationId: user.organizationId, beforeValue: before, afterValue: body.aiMode, detail: `AI mode: ${before} -> ${body.aiMode}` });
+    }
   }
 
   const wl = validateWhiteLabel(body);

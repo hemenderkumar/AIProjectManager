@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
@@ -17,6 +18,8 @@ type RiskDraft = {
 // concrete mitigation suggestion -- same "rough note -> structured record" pattern as
 // incident drafting, scoped to one project's risk register.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const body = await req.json();
   const projectId = typeof body?.projectId === "string" ? body.projectId : "";
   const note = typeof body?.note === "string" ? body.note.trim() : "";

@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { automaticAiAllowed, getProjectOrgId } from "./aiGovernance";
 import { db } from "./db";
 import { incidents, incidentUpdates, problems } from "./db/schema";
 import { findSimilarIncidents, resolutionEvidence, type IncidentLike } from "./incidentSimilarity";
@@ -13,6 +14,10 @@ export async function autoTriageIncident(incidentId: string) {
   try {
     const [inc] = await db.select().from(incidents).where(eq(incidents.id, incidentId));
     if (!inc) return;
+    if (inc.projectId) {
+      const orgId = await getProjectOrgId(inc.projectId);
+      if (!(await automaticAiAllowed(orgId, "incident-auto-triage"))) return;
+    }
 
     const since = new Date(Date.now() - 180 * 86_400_000);
     const scope = inc.projectId ? eq(incidents.projectId, inc.projectId) : isNull(incidents.projectId);

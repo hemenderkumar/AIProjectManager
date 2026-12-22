@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { eq } from "drizzle-orm";
 import { askClaude } from "@/lib/ai";
 import { db } from "@/lib/db";
@@ -13,6 +14,8 @@ import { getCapabilitiesContext } from "@/lib/aiCapabilities";
 // deliverables. No persistence: each call is answered fresh from current data, and the UI
 // keeps conversation history client-side only (see QaTab.tsx).
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { projectId, question } = await req.json().catch(() => ({}));
   if (!projectId || !question?.trim()) {
     return NextResponse.json({ error: "projectId and question are required" }, { status: 400 });

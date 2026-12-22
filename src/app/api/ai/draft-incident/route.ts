@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
@@ -18,6 +19,8 @@ type IncidentDraft = {
 // require someone to already know how to write one well. Same "Draft with AI" pattern as
 // the RFP/charter drafting flows, just scoped to a single incident instead of a whole document.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("CONTRIBUTOR");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

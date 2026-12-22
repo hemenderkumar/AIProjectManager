@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { db } from "@/lib/db";
 import { roadmapItems, roadmaps, projects, rfps } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -12,6 +13,8 @@ import { logAudit } from "@/lib/audit";
 // Same role floor as POST /api/rfps (SUPER_USER, roleAtLeast also passes ADMIN) since this
 // creates a real rfps row the same way that route does.
 export async function POST(_req: Request, { params }: { params: Promise<{ itemId: string }> }) {
+  const __gov = await enforceInteractiveAi("roadmap/items/[itemId]/draft-rfp");
+  if (__gov) return __gov;
   const user = await requireRole("SUPER_USER");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

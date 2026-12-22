@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { requireInternal } from "@/lib/tenancy";
 import {
   generateWeeklyStatusReport,
@@ -10,6 +11,8 @@ import { getStylePresetAddendum } from "@/lib/contentTemplates";
 import { getTerminologyMode } from "@/lib/prince2";
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("reports/generate");
+  if (__gov) return __gov;
   // These reports aggregate the whole portfolio unscoped (by design, see reportGenerator.ts) —
   // internal staff only.
   const user = await requireInternal("PM");

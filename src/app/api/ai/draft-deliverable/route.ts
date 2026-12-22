@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { getProjectDetail } from "@/lib/portfolio";
 import { db } from "@/lib/db";
@@ -133,6 +134,8 @@ Skills involved: ${skillSet.size ? [...skillSet].join(", ") : "(none listed)"}`;
 }
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { projectId, type } = await req.json().catch(() => ({}));
   if (!projectId || !type || !(type in SYSTEM_PROMPTS)) {
     return NextResponse.json({ error: "projectId and a valid type are required" }, { status: 400 });

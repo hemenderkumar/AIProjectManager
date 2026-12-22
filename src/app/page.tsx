@@ -380,6 +380,36 @@ export default async function HomePage() {
       </section>
       </Reveal>
 
+      <Reveal>
+      <section id="governed-ai" className="max-w-5xl mx-auto px-6 py-16 scroll-mt-16">
+        <p className="text-xs font-medium tracking-widest uppercase text-accent-600 mb-2 text-center">Governed AI</p>
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 text-center mb-3">AI that works for you, with you holding the switch</h2>
+        <p className="text-slate-600 text-center max-w-2xl mx-auto mb-10">
+          Your PMO stays in charge of AI. Decide how much runs, see exactly what it did, and pause it at any time.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-slate-900 mb-1.5">A pause switch you control</p>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Pause only the automatic AI (auto-drafts and auto-triage), or pause every AI feature for your organization. Clicked AI keeps working in the first case.
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-slate-900 mb-1.5">A log of what AI did</p>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Every AI use, every automatic run, and every time the switch was blocked or changed is recorded and visible to your administrators.
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-slate-900 mb-1.5">People approve the changes</p>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              AI edits to your records are shown as a before-and-after you approve first. AI drafts are starting points, not decisions.
+            </p>
+          </div>
+        </div>
+      </section>
+      </Reveal>
+
       {plans.length > 0 && (
         <Reveal>
         <section id="pricing" className="max-w-5xl mx-auto px-6 py-16 scroll-mt-16">

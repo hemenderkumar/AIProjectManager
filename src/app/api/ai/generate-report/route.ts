@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaude } from "@/lib/ai";
 import { getPortfolioSummary, formatPortfolioForAI, getProjectDetail } from "@/lib/portfolio";
 import { buildPlannedVsActual } from "@/lib/reportData";
@@ -6,6 +7,8 @@ import { requireRole } from "@/lib/auth";
 import { requireProjectAccess } from "@/lib/tenancy";
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { projectId } = await req.json().catch(() => ({ projectId: undefined }));
   const _authUser = projectId
     ? await requireProjectAccess("CONTRIBUTOR", projectId)

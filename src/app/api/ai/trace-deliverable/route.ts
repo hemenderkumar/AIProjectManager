@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { deliverables } from "@/lib/db/schema";
@@ -24,6 +25,8 @@ type TraceResult = { items: TraceItem[] };
 // an uncovered item into a task is a separate, explicit action in the UI (POST
 // /api/projects/[id]/tasks), not done automatically by this endpoint.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { deliverableId } = await req.json().catch(() => ({}));
   if (!deliverableId) return NextResponse.json({ error: "deliverableId is required" }, { status: 400 });
 

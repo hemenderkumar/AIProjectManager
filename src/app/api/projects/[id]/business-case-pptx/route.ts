@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { automaticAiAllowed } from "@/lib/aiGovernance";
 import { getProjectDetail } from "@/lib/portfolio";
 import { requireProjectAccess } from "@/lib/tenancy";
 import { isDownloadBlocked, getCurrentUser } from "@/lib/auth";
@@ -59,7 +60,7 @@ export async function GET(
   ];
   const hasSomethingToDraftFrom = !!(p.problemStatement?.trim() || p.proposedSolution?.trim());
   const missingKeys = narrativeKeys.filter((k) => !p[k]?.trim());
-  if (hasSomethingToDraftFrom && missingKeys.length > 0) {
+  if (hasSomethingToDraftFrom && missingKeys.length > 0 && (await automaticAiAllowed(p.organizationId, "deck-self-heal-draft"))) {
     try {
       const { data } = await draftBusinessCase(p);
       if (data) {

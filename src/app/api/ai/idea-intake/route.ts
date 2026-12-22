@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { AI_MODEL, getAnthropic } from "@/lib/ai";
 import { requireRole } from "@/lib/auth";
 import { sanitizeIntakeFields } from "@/lib/ideaEvaluation";
@@ -11,6 +12,8 @@ type Msg = { role: "user" | "assistant"; content: string };
 // the description is thin, then proposes the form fields. Nothing is saved here -- the client
 // applies the draft to the (still editable) form.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("CONTRIBUTOR");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

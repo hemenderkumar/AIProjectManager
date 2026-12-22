@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaude } from "@/lib/ai";
 import { requireRole } from "@/lib/auth";
 import { getRoadmapDetail } from "@/lib/roadmap";
@@ -9,6 +10,8 @@ import { getRoadmapDetail } from "@/lib/roadmap";
 // plan that already exists: "why is X a quick win", "what should I tackle first", "what's
 // missing" -- it never regenerates or edits the roadmap itself.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("VIEWER");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

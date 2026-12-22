@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { costItems, projects } from "@/lib/db/schema";
@@ -11,6 +12,8 @@ export const maxDuration = 60;
 // AI first-pass cost estimate. Replaces only previously AI-created lines, so anything a person
 // typed in (or edited) stays. Ongoing support lines are stored per month.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { projectId } = await req.json().catch(() => ({}));
   if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
   const user = await requireProjectAccess("CONTRIBUTOR", projectId);

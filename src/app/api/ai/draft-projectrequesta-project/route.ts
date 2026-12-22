@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -27,6 +28,8 @@ type ProjectRequestaProjectDraft = {
 // context -- either way this endpoint only ever sees free text, never a task/project id, so
 // it stays usable standalone from the ProjectRequesta "Post a project" form too.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

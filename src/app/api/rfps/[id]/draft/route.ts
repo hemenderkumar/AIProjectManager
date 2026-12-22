@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { db } from "@/lib/db";
 import { rfps, projects } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -13,6 +14,8 @@ import { logAudit } from "@/lib/audit";
 // templateId in the body points at a saved STYLE_PRESET (see lib/contentTemplates.ts) whose
 // instruction is appended to the drafting prompt.
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const __gov = await enforceInteractiveAi("rfps/[id]/draft");
+  if (__gov) return __gov;
   const { id } = await params;
   const guard = await requireOwnedRfp(id);
   if ("error" in guard) return guard.error;

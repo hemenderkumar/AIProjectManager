@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { requireRole } from "@/lib/auth";
 import { getTemplate, type TemplateSnapshot } from "@/lib/templates";
 import { askClaudeJSON } from "@/lib/ai";
@@ -34,6 +35,8 @@ function sanitizeSnapshot(raw: unknown, fallback: TemplateSnapshot): TemplateSna
 }
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("CONTRIBUTOR");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

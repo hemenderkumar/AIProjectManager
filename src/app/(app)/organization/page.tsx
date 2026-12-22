@@ -7,6 +7,7 @@ import SsoSettingsSection from "@/components/SsoSettingsSection";
 import WhiteLabelSection from "@/components/WhiteLabelSection";
 import ClientBillingSection from "@/components/ClientBillingSection";
 import SlaTargetsSection from "@/components/SlaTargetsSection";
+import AiGovernanceSection from "@/components/AiGovernanceSection";
 
 type Organization = {
   id: string;
@@ -400,6 +401,7 @@ export default function OrganizationPage() {
           <ClientBillingSection />
         </Suspense>
 
+        <AiGovernanceSection />
         <SlaTargetsSection />
 
         <div className="bg-white rounded-xl border border-slate-200/70 shadow-sm shadow-slate-200/60 p-5">

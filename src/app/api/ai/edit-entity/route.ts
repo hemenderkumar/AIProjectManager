@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { ENTITY_CONFIG, describeSnapshot, type EntityType } from "@/lib/aiEditEntities";
 import { requireProjectAccess } from "@/lib/tenancy";
@@ -15,6 +16,8 @@ type EditProposal = { changes: Record<string, string | number | boolean | null>;
 // invariant, etc.) still applies exactly as if the user had typed the change into the field
 // themselves.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { entityType, entityId, instruction } = await req.json().catch(() => ({}));
   if (!entityType || !entityId || !instruction?.trim()) {
     return NextResponse.json({ error: "entityType, entityId, and instruction are required" }, { status: 400 });

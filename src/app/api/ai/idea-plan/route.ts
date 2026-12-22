@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
@@ -14,6 +15,8 @@ const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 // cost lines and research. Also fills the SWOT quadrants if they're still empty (never
 // overwrites ones someone wrote).
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { projectId } = await req.json().catch(() => ({}));
   if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
   const user = await requireProjectAccess("CONTRIBUTOR", projectId);

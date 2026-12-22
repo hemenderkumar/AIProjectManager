@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { triageIntake } from "@/lib/triage";
 import { requireRole } from "@/lib/auth";
 
@@ -14,6 +15,8 @@ import { requireRole } from "@/lib/auth";
 // See /api/public/triage for the no-login sibling used by the homepage teaser -- same prompt
 // (shared via lib/triage.ts), different auth/rate-limit posture.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("CONTRIBUTOR");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

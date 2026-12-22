@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { requireRole } from "@/lib/auth";
 
@@ -18,6 +19,8 @@ type DraftProjectFields = {
 };
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const _authUser = await requireRole("CONTRIBUTOR");
   if (!_authUser) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

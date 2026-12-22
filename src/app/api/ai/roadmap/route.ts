@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { roadmaps, roadmapItems, roadmapPhases } from "@/lib/db/schema";
@@ -25,6 +26,8 @@ type RoadmapPlan = {
 // stale or forged id (an idea that lost its score, moved stage, or belongs to another org
 // entirely) can't sneak into the prompt.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("PM");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

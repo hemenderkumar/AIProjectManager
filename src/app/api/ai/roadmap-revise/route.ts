@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { roadmaps, roadmapItems, roadmapPhases, projects } from "@/lib/db/schema";
@@ -21,6 +22,8 @@ type RoadmapPlan = {
 // revision is inserted as a brand-new roadmaps row (nothing overwritten), linked back to the
 // one it revised via revisedFromRoadmapId, so the full history stays intact and browsable.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("PM");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

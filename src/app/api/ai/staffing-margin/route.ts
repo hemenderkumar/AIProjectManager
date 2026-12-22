@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { getProjectDetail } from "@/lib/portfolio";
 import { db } from "@/lib/db";
@@ -29,6 +30,8 @@ const HOURS_PER_FTE_PER_MONTH = 173;
 // quotedUnitPrice/targetMarginPercent/targetMonthlyVolume to say whether the staffing plan a
 // target volume implies still leaves the margin the quote assumes.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { projectId } = await req.json().catch(() => ({}));
   if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
 

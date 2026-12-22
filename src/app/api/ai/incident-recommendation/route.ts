@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { db } from "@/lib/db";
 import { incidents, projects } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -13,6 +14,8 @@ type RecommendationResult = {
 };
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const _authUser = await requireRole("CONTRIBUTOR");
   if (!_authUser) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

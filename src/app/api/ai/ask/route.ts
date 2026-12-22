@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaude, askClaudeJSON } from "@/lib/ai";
 import { getPortfolioSummary, formatPortfolioForAI } from "@/lib/portfolio";
 import { requireRole } from "@/lib/auth";
@@ -10,6 +11,8 @@ type ApiKeyAction = { type: "create_api_key"; name: string; scopes: ("read" | "w
 type AskResponse = { answer: string; action: WebhookAction | ApiKeyAction | null };
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const _authUser = await requireRole("CONTRIBUTOR");
   if (!_authUser) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { question } = await req.json();

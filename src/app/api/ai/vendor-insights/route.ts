@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { requireRole } from "@/lib/auth";
 import { getVendorScorecards } from "@/lib/vendorScorecard";
@@ -6,6 +7,8 @@ import { getVendorScorecards } from "@/lib/vendorScorecard";
 type VendorInsightResult = { summary: string; standouts: string[] };
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("SUPER_USER"); // roleAtLeast also passes ADMIN through
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

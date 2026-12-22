@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tasks, milestones, resources, projects, costItems, sprints } from "@/lib/db/schema";
@@ -268,6 +269,8 @@ function buildPhaseBreakdown(planTasks: PlanTask[], allResources: Resource[], ph
 }
 
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const body = await req.json();
   const { projectId, confirm } = body;
   if (!projectId) {

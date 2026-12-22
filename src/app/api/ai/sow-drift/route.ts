@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { sows } from "@/lib/db/schema";
@@ -20,6 +21,8 @@ type DriftResult = {
 // actually tracking right now, so drift shows up here instead of in a hard conversation with
 // the vendor later. Read-only and ephemeral — nothing about the comparison is persisted.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const { sowId } = await req.json().catch(() => ({}));
   if (!sowId) return NextResponse.json({ error: "sowId is required" }, { status: 400 });
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { incidents, projects } from "@/lib/db/schema";
@@ -31,6 +32,8 @@ type IncidentPatternsResult = { patterns: IncidentPattern[] };
 // pattern-finding would leak cross-client data to a client-company user. Same restriction as
 // /api/ai/suggest-ideas.
 export async function POST() {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireInternal("CONTRIBUTOR");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

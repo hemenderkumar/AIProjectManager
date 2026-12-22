@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { automaticAiAllowed } from "@/lib/aiGovernance";
 import { db } from "@/lib/db";
 import { projects, projectMembers, stakeholders } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
   // itself -- the tab's own "Regenerate" button covers that case, and future edits (feasibility,
   // pricing) are expected to prompt a manual regenerate anyway for a richer draft.
   let responseProject = created;
-  if (created.problemStatement?.trim() || created.proposedSolution?.trim()) {
+  if ((created.problemStatement?.trim() || created.proposedSolution?.trim()) && (await automaticAiAllowed(created.organizationId, "auto-business-case-draft"))) {
     try {
       const { data } = await draftBusinessCase(created);
       if (data) {

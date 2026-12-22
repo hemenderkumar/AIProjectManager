@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { getPortfolioSummary, formatPortfolioForAI } from "@/lib/portfolio";
 import { db } from "@/lib/db";
@@ -23,6 +24,8 @@ type SuggestIdeasResult = { ideas: IdeaSuggestion[] };
 // someone typing every idea in by hand. Scoped to what the caller can see — a client-company
 // user only gets ideas informed by their own projects, never another client's.
 export async function POST() {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("CONTRIBUTOR");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

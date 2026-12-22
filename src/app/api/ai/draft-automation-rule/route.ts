@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { requireRole } from "@/lib/auth";
 
@@ -13,6 +14,8 @@ type RuleDraft = {
 // same "rough note -> structured record" pattern as draft-risk, so building a rule doesn't
 // require learning the trigger/condition/action vocabulary up front.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const user = await requireRole("SUPER_USER");
   if (!user) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

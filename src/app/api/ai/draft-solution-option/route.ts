@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceInteractiveAi } from "@/lib/aiGovernance";
 import { askClaudeJSON } from "@/lib/ai";
 import { getProjectDetail } from "@/lib/portfolio";
 import { requireProjectAccess } from "@/lib/tenancy";
@@ -14,6 +15,8 @@ type SolutionOptionDraft = {
 // statement so it isn't generic filler. Same "rough input -> structured record" pattern as
 // the other drafting endpoints, scoped to one candidate option in Ideation's solution comparison.
 export async function POST(req: NextRequest) {
+  const __gov = await enforceInteractiveAi("ai");
+  if (__gov) return __gov;
   const body = await req.json();
   const projectId = typeof body?.projectId === "string" ? body.projectId : "";
   const name = typeof body?.name === "string" ? body.name.trim() : "";

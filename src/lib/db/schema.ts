@@ -1018,6 +1018,9 @@ export const organizations = pgTable("organizations", {
   // Optional per-organization incident SLA override: { CRITICAL: { ack, resolve }, ... } in
   // minutes. Null = use the built-in defaults in lib/incidentSla.ts.
   slaTargets: jsonb("sla_targets"),
+
+  // AI governance switch: ON | AUTO_PAUSED | ALL_PAUSED (see lib/aiGovernance.ts).
+  aiMode: text("ai_mode").notNull().default("ON"),
 });
 
 // Who a promo code is meant for, distinct from who *can technically* redeem it (Stripe itself
