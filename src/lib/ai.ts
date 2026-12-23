@@ -34,7 +34,7 @@ export async function askClaude(
     max_tokens: maxTokens,
     system,
     messages: [{ role: "user", content: user }],
-    ...(temperature != null ? { temperature } : {}),
+    // temperature is deprecated on current models (the API rejects it), so it is never sent.
   });
   const block = msg.content[0];
   return block && block.type === "text" ? block.text : "";
