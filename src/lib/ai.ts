@@ -9,7 +9,7 @@ export function getAnthropic(): Anthropic | null {
   return client;
 }
 
-export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5";
+export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-6";
 
 // temperature is left undefined (the API's own default, ~1) unless a caller passes one --
 // conversational/creative callers (project chat, report narratives) want that natural
