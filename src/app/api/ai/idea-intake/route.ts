@@ -41,8 +41,7 @@ Reply with ONLY JSON: {"reply":"1-3 short sentences or the questions","fields":{
 
   try {
     const msg = await anthropic.messages.create({ model: AI_MODEL, max_tokens: 1500, system, messages });
-    const block = msg.content[0];
-    const raw = block && block.type === "text" ? block.text : "";
+    const raw = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const m = raw.match(/\{[\s\S]*\}/);
     if (m) {
       try {

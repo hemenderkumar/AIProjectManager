@@ -36,8 +36,9 @@ export async function askClaude(
     messages: [{ role: "user", content: user }],
     // temperature is deprecated on current models (the API rejects it), so it is never sent.
   });
-  const block = msg.content[0];
-  return block && block.type === "text" ? block.text : "";
+  // Newer models can put non-text blocks (e.g. thinking) before the answer, so join every text block
+  // rather than assuming the first block is the text.
+  return msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
 }
 
 export type AskClaudeJSONResult<T> = { data: T | null; error?: string };
