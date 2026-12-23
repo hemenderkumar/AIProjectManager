@@ -82,8 +82,33 @@ async function researchWithWebSearch(prompt: string): Promise<{ raw: unknown; so
   }
 }
 
-export async function researchMarket(brief: IdeaBrief, focus?: string | null): Promise<{ data: IdeaResearchData | null; error?: string }> {
-  const prompt = `${briefText(brief)}${focus ? `\n\nFocus this research on: ${focus}` : ""}`;
+export type UnclearTerm = { term: string; question: string; guesses: string[] };
+
+/** Quick pre-check: abbreviations, acronyms or jargon in the idea that the model can't pin down
+ * from context. Better to ask than to research the wrong thing. Fails open (returns []). */
+export async function findUnclearTerms(brief: IdeaBrief): Promise<UnclearTerm[]> {
+  const system = `You check an idea description before market research. List abbreviations, acronyms, product names or jargon
+whose meaning is genuinely ambiguous or unknown to you given the text (e.g. "LN" could be several things). Skip terms that are
+common and clear in context. At most 4. For each give a short clarifying question and up to 3 plausible meanings.
+Reply with ONLY JSON: {"terms":[{"term":"","question":"","guesses":[""]}]}. Use an empty list if everything is clear.`;
+  const { data } = await askClaudeJSON<{ terms?: unknown }>(system, briefText(brief), 600);
+  if (!data || !Array.isArray(data.terms)) return [];
+  const out: UnclearTerm[] = [];
+  for (const t of data.terms as Record<string, unknown>[]) {
+    const term = typeof t?.term === "string" ? t.term.trim().slice(0, 60) : "";
+    if (!term) continue;
+    out.push({
+      term,
+      question: typeof t.question === "string" && t.question.trim() ? t.question.trim().slice(0, 200) : `What does "${term}" mean here?`,
+      guesses: Array.isArray(t.guesses) ? (t.guesses as unknown[]).filter((g): g is string => typeof g === "string").map((g) => g.slice(0, 80)).slice(0, 3) : [],
+    });
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
+export async function researchMarket(brief: IdeaBrief, focus?: string | null, clarifications?: string | null): Promise<{ data: IdeaResearchData | null; error?: string }> {
+  const prompt = `${briefText(brief)}${clarifications ? `\n\nTerm definitions confirmed by the user (treat as fact):\n${clarifications}` : ""}${focus ? `\n\nFocus this research on: ${focus}` : ""}`;
   const web = await researchWithWebSearch(prompt);
   if (web) {
     const data = normalizeResearch(web.raw, web.sources, web.sources.length > 0, focus);

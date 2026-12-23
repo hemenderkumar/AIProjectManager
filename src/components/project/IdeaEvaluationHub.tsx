@@ -46,6 +46,8 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
   const [focus, setFocus] = useState("");
   const [researching, setResearching] = useState(false);
   const [researchError, setResearchError] = useState<string | null>(null);
+  const [unclear, setUnclear] = useState<{ term: string; question: string; guesses: string[] }[] | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   const [decisionNote, setDecisionNote] = useState(p.ideaDecisionNote ?? "");
   const [deciding, setDeciding] = useState<string | null>(null);
@@ -99,14 +101,15 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
     }
   }
 
-  async function runResearch() {
+  async function runResearch(withAnswers = false) {
     setResearching(true);
     setResearchError(null);
     try {
-      const res = await fetch("/api/ai/idea-research", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: p.id, focus: focus.trim() || undefined }) });
+      const res = await fetch("/api/ai/idea-research", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: p.id, focus: focus.trim() || undefined, clarifications: withAnswers ? answers : undefined }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) setResearchError(data?.error ?? "Research failed. Please try again.");
-      else router.refresh();
+      else if (data?.needsClarification) { setUnclear(data.needsClarification); setAnswers({}); }
+      else { setUnclear(null); router.refresh(); }
     } catch {
       setResearchError("Couldn't reach the server (research can take up to a minute — try again).");
     } finally {
@@ -174,7 +177,13 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
       if (!research) {
         setAllBusy("Researching the market…");
         const r = await post("/api/ai/idea-research", { projectId: p.id });
-        if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? "Market research failed");
+        const rd = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(rd?.error ?? "Market research failed");
+        if (rd?.needsClarification) {
+          setUnclear(rd.needsClarification);
+          setAnswers({});
+          throw new Error(`Market research needs your help with: ${rd.needsClarification.map((t: { term: string }) => t.term).join(", ")}. Answer in the Market research box, then run again.`);
+        }
       }
       if (cost.firstYearTotal <= 0) {
         setAllBusy("Estimating costs…");
@@ -347,7 +356,7 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
       <Card
         title="Market research"
         action={
-          <button onClick={runResearch} disabled={researching} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-accent-50 text-accent-600 hover:bg-accent-100 disabled:opacity-50">
+          <button onClick={() => runResearch()} disabled={researching} className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-accent-50 text-accent-600 hover:bg-accent-100 disabled:opacity-50">
             {researching ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
             {research ? "Re-run research" : "Run AI research"}
           </button>
@@ -356,6 +365,28 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
         <input value={focus} onChange={(e) => setFocus(e.target.value)} className={`${inputCls} mb-3`} placeholder="Optional focus, e.g. “European competitors” or “pricing models”" maxLength={200} />
         <AiWaitIndicator active={researching} messages={["Searching the web…", "Reading competitor pages…", "Summarising the market…"]} />
         {researchError && <p className="text-xs text-rose-600 mb-2">{researchError}</p>}
+        {unclear && (
+          <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-3">
+            <p className="text-xs font-medium text-amber-900">Before researching, please confirm what these mean so the AI doesn’t research the wrong thing:</p>
+            {unclear.map((t) => (
+              <div key={t.term}>
+                <p className="text-xs text-slate-800"><span className="font-semibold">{t.term}</span> — {t.question}</p>
+                {t.guesses.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {t.guesses.map((g) => (
+                      <button key={g} type="button" onClick={() => setAnswers((a) => ({ ...a, [t.term]: g }))} className="text-[11px] px-2 py-0.5 rounded-full bg-white border border-amber-200 text-slate-700 hover:bg-amber-100">{g}</button>
+                    ))}
+                  </div>
+                )}
+                <input value={answers[t.term] ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [t.term]: e.target.value }))} className={`${inputCls} mt-1.5`} placeholder={`What "${t.term}" means in this idea`} maxLength={200} />
+              </div>
+            ))}
+            <div className="flex gap-2">
+              <button onClick={() => runResearch(true)} disabled={researching || !unclear.some((t) => answers[t.term]?.trim())} className="text-xs px-3 py-1.5 rounded-lg bg-accent-600 text-white disabled:opacity-50">Continue research</button>
+              <button onClick={() => setUnclear(null)} className="text-xs px-3 py-1.5 rounded-lg text-slate-500 hover:bg-white">Cancel</button>
+            </div>
+          </div>
+        )}
         {!research && !researching && <p className="text-sm text-slate-500">No research yet. The AI will look at competitors, market size and trends, and cite its sources.</p>}
         {research && (
           <div className="space-y-3 text-sm text-slate-800">
