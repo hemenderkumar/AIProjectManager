@@ -31,7 +31,10 @@ export async function askClaude(
   }
   const msg = await anthropic.messages.create({
     model: AI_MODEL,
-    max_tokens: maxTokens,
+    // Headroom: newer models may spend part of the budget on internal reasoning before the
+    // visible answer, which truncated long JSON replies at the old limits. Capped to stay
+    // within non-streaming limits.
+    max_tokens: Math.min(maxTokens * 3, 16000),
     system,
     messages: [{ role: "user", content: user }],
     // temperature is deprecated on current models (the API rejects it), so it is never sent.

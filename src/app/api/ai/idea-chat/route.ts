@@ -63,7 +63,7 @@ Include "changes" ONLY when the user asked you to draft/improve/fill something, 
 Numbers must be plain numbers (dollars; ongoing support is per month). Otherwise use "changes": {}.`;
 
   try {
-    const msg = await anthropic.messages.create({ model: AI_MODEL, max_tokens: 1800, system, messages });
+    const msg = await anthropic.messages.create({ model: AI_MODEL, max_tokens: 5400, system, messages });
     const raw = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const m = raw.match(/\{[\s\S]*\}/);
     if (m) {
