@@ -248,11 +248,11 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
     router.refresh();
   }
 
-  async function downloadDeck() {
+  async function downloadDeck(format: "pptx" | "pdf" = "pptx") {
     setDownloading(true);
     setDownloadError(null);
     try {
-      const res = await fetch(`/api/projects/${p.id}/idea-deck`);
+      const res = await fetch(`/api/projects/${p.id}/idea-deck${format === "pdf" ? "?format=pdf" : ""}`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setDownloadError(data?.error ?? `Couldn't generate the deck (server returned ${res.status}).`);
@@ -262,7 +262,7 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${(p.name || "idea").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "idea"}-evaluation-deck.pptx`;
+      a.download = `${(p.name || "idea").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "idea"}-evaluation-deck.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -597,9 +597,14 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
 
       <Card title="Decision deck">
         <p className="text-sm text-slate-600 mb-3">A PowerPoint covering the problem, market research, feasibility, total cost, positioning and the ask.</p>
-        <PrimaryButton onClick={downloadDeck} disabled={downloading} className="inline-flex items-center gap-1.5">
-          {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Download deck (.pptx)
-        </PrimaryButton>
+        <div className="flex flex-wrap gap-2">
+          <PrimaryButton onClick={() => downloadDeck("pptx")} disabled={downloading} className="inline-flex items-center gap-1.5">
+            {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Download deck (.pptx)
+          </PrimaryButton>
+          <button onClick={() => downloadDeck("pdf")} disabled={downloading} className="inline-flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-lg border border-accent-200 text-accent-700 bg-white hover:bg-accent-50 disabled:opacity-50">
+            <Download size={14} /> Download PDF
+          </button>
+        </div>
         {downloadError && <p className="text-xs text-rose-600 mt-2">{downloadError}</p>}
       </Card>
 
