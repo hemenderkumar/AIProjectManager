@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { regenerateIdeaPackage } from "@/lib/ideaRegenerate";
 import { useRouter } from "next/navigation";
 import type { ProjectDetail } from "./ProjectTabs";
 import { Card, Field, inputCls, PrimaryButton } from "./ui";
@@ -218,6 +219,22 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
     }
   }
 
+  // Re-run every AI step (after the idea text changed). Keeps hand-written cost lines and any
+  // existing ask text.
+  async function regenerateAll() {
+    setAllMsg(null);
+    setAllBusy("Starting…");
+    const r = await regenerateIdeaPackage(p.id, !!p.askDecisionNeeded?.trim(), (label) => setAllBusy(label));
+    setAllBusy(null);
+    if (r.ok) {
+      setAllMsg({ ok: true, text: "Everything regenerated from the current idea — review each section." });
+    } else {
+      if (r.needsClarification) { setUnclear(r.needsClarification); setAnswers({}); }
+      setAllMsg({ ok: false, text: `${r.error} Earlier steps were saved; run again to continue.` });
+    }
+    router.refresh();
+  }
+
   async function decide(decision: "GO" | "PARK" | "STOP") {
     setDeciding(decision);
     setDecisionError(null);
@@ -282,6 +299,11 @@ export default function IdeaEvaluationHub({ detail, user }: { detail: ProjectDet
             <button onClick={generateEverything} disabled={allBusy !== null} className="flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-lg bg-accent-600 text-white shadow-sm hover:bg-accent-700 disabled:opacity-50">
               {allBusy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} {allBusy ?? "Generate everything with AI"}
             </button>
+            {research && (
+              <button onClick={regenerateAll} disabled={allBusy !== null} title="Re-run research, costs, plan and recommendation from the current idea. Your own cost lines and written ask are kept." className="flex items-center gap-1.5 text-sm px-3.5 py-2 rounded-lg border border-accent-200 text-accent-700 bg-white hover:bg-accent-50 disabled:opacity-50">
+                <Sparkles size={14} /> Regenerate everything
+              </button>
+            )}
             {allMsg && <span className={`text-xs ${allMsg.ok ? "text-emerald-700" : "text-rose-600"}`}>{allMsg.text}</span>}
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { regenerateIdeaPackage } from "@/lib/ideaRegenerate";
 import { useRouter } from "next/navigation";
 import type { ProjectDetail } from "./ProjectTabs";
 import { Field, inputCls } from "./ui";
@@ -42,7 +43,7 @@ export default function IdeationWorkspace({ detail, user }: { detail: ProjectDet
     setIdeaForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function saveIdea() {
+  async function saveIdea(): Promise<boolean> {
     setSavingIdea(true);
     setSaveIdeaError(null);
     setIdeaSaved(false);
@@ -54,14 +55,31 @@ export default function IdeationWorkspace({ detail, user }: { detail: ProjectDet
     setSavingIdea(false);
     if (!res) {
       setSaveIdeaError("Couldn't reach the server — please try again.");
-      return;
+      return false;
     }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setSaveIdeaError(data?.error ?? "Could not save — please try again.");
-      return;
+      return false;
     }
     setIdeaSaved(true);
+    router.refresh();
+    return true;
+  }
+
+  const [regenStep, setRegenStep] = useState<string | null>(null);
+  const [regenMsg, setRegenMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function saveAndRegenerate() {
+    setRegenMsg(null);
+    if (!(await saveIdea())) return;
+    setRegenStep("Starting…");
+    const r = await regenerateIdeaPackage(p.id, !!p.askDecisionNeeded?.trim(), setRegenStep);
+    setRegenStep(null);
+    setRegenMsg(
+      r.ok
+        ? { ok: true, text: "Everything was regenerated from the updated idea. Open the Idea Evaluation tab to review it." }
+        : { ok: false, text: r.needsClarification ? `Saved, but research needs you to confirm: ${r.needsClarification.map((t) => t.term).join(", ")}. Open the Idea Evaluation tab to answer.` : `${r.error} The idea is saved; re-run from the Idea Evaluation tab.` },
+    );
     router.refresh();
   }
 
@@ -267,12 +285,22 @@ export default function IdeationWorkspace({ detail, user }: { detail: ProjectDet
           />
         </Field>
         <button
-          onClick={saveIdea}
+          onClick={() => saveIdea()}
           disabled={savingIdea}
           className="text-xs px-3 py-1.5 rounded-lg bg-accent-600 text-white shadow-sm shadow-accent-600/20 transition-colors hover:bg-accent-700 font-medium disabled:opacity-50"
         >
           {savingIdea ? "Saving..." : "Save"}
         </button>
+        {(p.ideaResearch || p.ideaRecommendation) && (
+          <button
+            onClick={saveAndRegenerate}
+            disabled={savingIdea || regenStep !== null}
+            className="ml-2 inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-accent-200 text-accent-700 bg-white hover:bg-accent-50 font-medium disabled:opacity-50"
+          >
+            {regenStep ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {regenStep ?? "Save & regenerate everything"}
+          </button>
+        )}
+        {regenMsg && <p className={`text-xs mt-1.5 ${regenMsg.ok ? "text-emerald-600" : "text-rose-600"}`}>{regenMsg.text}</p>}
         {ideaSaved && <p className="text-xs text-emerald-600 mt-1.5">Saved. If you changed the idea, re-run research, cost and recommendation on the Idea Evaluation tab so they match.</p>}
         {saveIdeaError && <p className="text-xs text-rose-600 mt-1.5">{saveIdeaError}</p>}
       </div>
