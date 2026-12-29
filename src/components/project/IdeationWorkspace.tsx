@@ -35,25 +35,33 @@ export default function IdeationWorkspace({ detail, user }: { detail: ProjectDet
   });
   const [savingIdea, setSavingIdea] = useState(false);
   const [saveIdeaError, setSaveIdeaError] = useState<string | null>(null);
+  const [ideaSaved, setIdeaSaved] = useState(false);
 
   function updateIdea<K extends keyof typeof ideaForm>(key: K, value: (typeof ideaForm)[K]) {
+    setIdeaSaved(false);
     setIdeaForm((f) => ({ ...f, [key]: value }));
   }
 
   async function saveIdea() {
     setSavingIdea(true);
     setSaveIdeaError(null);
+    setIdeaSaved(false);
     const res = await fetch(`/api/projects/${p.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(ideaForm),
-    });
+    }).catch(() => null);
     setSavingIdea(false);
+    if (!res) {
+      setSaveIdeaError("Couldn't reach the server — please try again.");
+      return;
+    }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setSaveIdeaError(data?.error ?? "Could not save — please try again.");
       return;
     }
+    setIdeaSaved(true);
     router.refresh();
   }
 
@@ -265,6 +273,7 @@ export default function IdeationWorkspace({ detail, user }: { detail: ProjectDet
         >
           {savingIdea ? "Saving..." : "Save"}
         </button>
+        {ideaSaved && <p className="text-xs text-emerald-600 mt-1.5">Saved. If you changed the idea, re-run research, cost and recommendation on the Idea Evaluation tab so they match.</p>}
         {saveIdeaError && <p className="text-xs text-rose-600 mt-1.5">{saveIdeaError}</p>}
       </div>
 
